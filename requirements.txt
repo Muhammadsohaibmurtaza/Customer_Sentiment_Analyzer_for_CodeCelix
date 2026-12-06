@@ -1,0 +1,4 @@
+flask
+python-dotenv
+google-generativeai
+groq (I have used this API, Groq Cloud)

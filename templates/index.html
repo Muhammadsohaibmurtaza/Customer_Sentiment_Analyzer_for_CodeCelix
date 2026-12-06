@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Customer Message Analyzer</title>
+  <meta name="description"
+    content="AI-powered customer message classifier, sentiment analyzer, and auto-reply generator." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0d14;
+      --surface: #111622;
+      --surface2: #181f2e;
+      --border: #1e2a40;
+      --accent: #6366f1;
+      --accent2: #818cf8;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --positive: #10b981;
+      --negative: #f43f5e;
+      --neutral: #f59e0b;
+      --positive-bg: rgba(16, 185, 129, 0.1);
+      --negative-bg: rgba(244, 63, 94, 0.1);
+      --neutral-bg: rgba(245, 158, 11, 0.1);
+      --card-shadow: 0 4px 32px rgba(0, 0, 0, 0.5);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99, 102, 241, 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(129, 140, 248, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent2);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.5;
+        transform: scale(1.3);
+      }
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #e2e8f0 30%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--text-muted);
+      font-weight: 400;
+      max-width: 500px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 24px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-label svg {
+      flex-shrink: 0;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      padding: 16px 18px;
+      resize: vertical;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      outline: none;
+    }
+
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* EXAMPLE CHIPS */
+    .examples-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .example-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .example-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
+      background: rgba(99, 102, 241, 0.08);
+    }
+
+    /* BUTTON */
+    .btn-analyze {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #6366f1, #818cf8);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-analyze:hover:not(:disabled) {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(99, 102, 241, 0.45);
+    }
+
+    .btn-analyze:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-analyze:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* SPINNER */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .loading .spinner {
+      display: block;
+    }
+
+    .loading .btn-text {
+      display: none;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* RESULTS */
+    #results {
+      display: none;
+      animation: fadeUp 0.4s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-chip-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px 22px;
+      transition: border-color 0.25s;
+    }
+
+    .result-chip-card:hover {
+      border-color: var(--accent);
+    }
+
+    .result-chip-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .result-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sentiment-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .sentiment-positive {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+
+    .sentiment-negative {
+      background: var(--negative-bg);
+      color: var(--negative);
+    }
+
+    .sentiment-neutral {
+      background: var(--neutral-bg);
+      color: var(--neutral);
+    }
+
+    .category-pill {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent2);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* AUTO REPLY CARD */
+    .reply-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 22px 24px;
+      position: relative;
+    }
+
+    .reply-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #6366f1, #818cf8);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    }
+
+    .reply-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    #auto-reply-text {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-dim);
+    }
+
+    .copy-btn {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-dim);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s;
+      width: fit-content;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* HISTORY */
+    #history-section {
+      margin-top: 40px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
+      background: var(--surface2);
+    }
+
+    .history-msg {
+      font-size: 13px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-cat {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent2);
+      white-space: nowrap;
+    }
+
+    .history-sent-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ERROR */
+    .error-box {
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      color: #fda4af;
+      font-size: 14px;
+      display: none;
+    }
+
+    /* CHAR COUNT */
+    .char-count {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header>
+      <div class="badge"><span class="badge-dot"></span>AI-Powered</div>
+      <h1>Customer Message Analyzer</h1>
+      <p class="subtitle">Instantly classify, analyze sentiment, and generate a professional auto-reply for any customer
+        message.</p>
+    </header>
+
+    <!-- INPUT CARD -->
+    <div class="card">
+
+      <div class="card-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        Customer Message
+      </div>
+
+      <textarea id="message-input" placeholder="Paste or type a customer message here…" maxlength="2000"
+        oninput="updateCharCount()"></textarea>
+      <div class="char-count"><span id="char-count">0</span> / 2000</div>
+
+      <!-- Example messages -->
+      <div class="examples-row">
+        <span class="example-chip" onclick="setExample(this)">I want to return my broken laptop</span>
+        <span class="example-chip" onclick="setExample(this)">Where is my order? It's been 2 weeks!</span>
+        <span class="example-chip" onclick="setExample(this)">What is the price of your pro plan?</span>
+        <span class="example-chip" onclick="setExample(this)">Can't login to my account, please help</span>
+        <span class="example-chip" onclick="setExample(this)">BUY CHEAP WATCHES CLICK HERE!!!</span>
+        <span class="example-chip" onclick="setExample(this)">Thank you, I'm very happy with the service!</span>
+      </div>
+
+      <button class="btn-analyze" id="analyze-btn" onclick="analyzeMessage()">
+        <div class="spinner" id="spinner"></div>
+        <span class="btn-text">✦ Analyze Message</span>
+      </button>
+    </div>
+
+    <!-- ERROR BOX -->
+    <div class="error-box" id="error-box"></div>
+
+    <!-- RESULTS -->
+    <div id="results">
+      <div class="card">
+        <!-- Simulation Mode Alert -->
+        <div id="simulation-badge"
+          style="display:none; align-items:center; gap:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:var(--radius-sm); padding:10px 14px; font-size:12px; color:var(--neutral); margin-bottom:16px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span><strong>API Quota Limit Met:</strong> Running in smart simulated analysis mode.</span>
+        </div>
+
+        <div class="results-grid">
+          <!-- Category -->
+          <div class="result-chip-card">
+            <div class="result-chip-label">📂 Category</div>
+            <div class="result-value"><span class="category-pill" id="category-value">—</span></div>
+          </div>
+          <!-- Sentiment -->
+          <div class="result-chip-card">
+            <div class="result-chip-label">💬 Sentiment</div>
+            <div id="sentiment-container"></div>
+          </div>
+        </div>
+
+        <!-- Auto Reply -->
+        <div class="reply-card">
+          <div class="reply-label">🤖 Suggested Auto-Reply</div>
+          <p id="auto-reply-text">—</p>
+          <button class="copy-btn" onclick="copyReply()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            Copy Reply
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="history-section" style="display:none">
+      <div class="section-title">Recent Analyses</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const history = [];
+
+
+    function updateCharCount() {
+      const val = document.getElementById('message-input').value;
+      document.getElementById('char-count').textContent = val.length;
+    }
+
+    function setExample(el) {
+      const input = document.getElementById('message-input');
+      input.value = el.textContent;
+      updateCharCount();
+      input.focus();
+    }
+
+    async function analyzeMessage() {
+      const message = document.getElementById('message-input').value.trim();
+      if (!message) {
+        showError('Please enter a customer message before analyzing.');
+        return;
+      }
+
+      const btn = document.getElementById('analyze-btn');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      hideError();
+      document.getElementById('results').style.display = 'none';
+
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          showError(data.error || 'An unexpected error occurred.');
+          return;
+        }
+
+        renderResults(data, message);
+
+      } catch (err) {
+        showError('Network error: Could not reach the server.');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+      }
+    }
+
+    function renderResults(data, message) {
+      // Category
+      document.getElementById('category-value').textContent = data.category;
+
+      // Sentiment
+      const sentimentMap = {
+        'Positive': { cls: 'sentiment-positive', icon: '😊' },
+        'Negative': { cls: 'sentiment-negative', icon: '😞' },
+        'Neutral': { cls: 'sentiment-neutral', icon: '😐' },
+      };
+      const s = sentimentMap[data.sentiment] || sentimentMap['Neutral'];
+      document.getElementById('sentiment-container').innerHTML =
+        `<span class="sentiment-pill ${s.cls}">${s.icon} ${data.sentiment}</span>`;
+
+      // Auto reply
+      document.getElementById('auto-reply-text').textContent = data.auto_reply;
+
+      // Toggle simulation badge
+      const simBadge = document.getElementById('simulation-badge');
+      if (data.simulated) {
+        const reason = data.simulated_reason || 'API Quota Limit Met';
+        simBadge.querySelector('span').innerHTML = `<strong>${reason}:</strong> Running in smart simulated analysis mode.`;
+        simBadge.style.display = 'flex';
+      } else {
+        simBadge.style.display = 'none';
+      }
+
+      document.getElementById('results').style.display = 'block';
+
+      // Add to history
+      addToHistory(message, data);
+    }
+
+    function addToHistory(message, data) {
+      history.unshift({ message, data });
+      if (history.length > 6) history.pop();
+
+      const sentimentColors = { Positive: '#10b981', Negative: '#f43f5e', Neutral: '#f59e0b' };
+      const list = document.getElementById('history-list');
+
+      list.innerHTML = history.map((item, i) => `
+      <div class="history-item" onclick="loadHistory(${i})">
+        <div class="history-msg">${escapeHtml(item.message)}</div>
+        <div class="history-cat">${item.data.category}</div>
+        <div class="history-sent-dot" style="background:${sentimentColors[item.data.sentiment] || '#64748b'}"></div>
+      </div>
+    `).join('');
+
+      document.getElementById('history-section').style.display = 'block';
+    }
+
+    function loadHistory(index) {
+      const item = history[index];
+      document.getElementById('message-input').value = item.message;
+      updateCharCount();
+      renderResults(item.data, item.message);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyReply() {
+      const text = document.getElementById('auto-reply-text').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+        setTimeout(() => {
+          btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy Reply`;
+        }, 2000);
+      });
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('error-box');
+      box.textContent = '⚠ ' + msg;
+      box.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('error-box').style.display = 'none';
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.appendChild(document.createTextNode(text));
+      return d.innerHTML;
+    }
+
+    // Enter key to submit (Shift+Enter = newline)
+    document.getElementById('message-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        analyzeMessage();
+      }
+    });
+  </script>
+</body>
+
+</html>
